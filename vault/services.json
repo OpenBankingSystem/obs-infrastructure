@@ -476,6 +476,7 @@
       "repository": "obs-ticket-service",
       "identities": {
         "ticket": [
+          "TICKET_TLS",
           "TICKET_REALTIME_TLS",
           "TICKET_DEPENDENCY_TLS"
         ]
