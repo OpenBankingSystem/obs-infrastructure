@@ -1,0 +1,487 @@
+{
+  "trustDomain": "obs.bank",
+  "certificateTtl": "72h",
+  "notSecret": [
+    "AUTH_JWT_KEY_ID",
+    "AUTH_REFERENCE_KEY_ID",
+    "CARDS_VAULT_ACTIVE_KEY_ID",
+    "NOTIFICATION_APNS_KEY_ID",
+    "CORPORATE_REKEY_RECEIPTS",
+    "ESIGN_CIPHER_CA_ID"
+  ],
+  "services": {
+    "access": {
+      "repository": "obs-corporate-access-service",
+      "identities": {
+        "access": [
+          "ACCESS_TLS"
+        ]
+      },
+      "secrets": {
+        "ACCESS_DB_PASSWORD": "password",
+        "ACCESS_CURSOR_KEY": "key32",
+        "ACCESS_ONBOARDING_KEY": "shared:onboarding-access"
+      }
+    },
+    "account": {
+      "repository": "obs-account-service",
+      "identities": {
+        "account": [
+          "ACCOUNT_TLS",
+          "ACCOUNT_DEPENDENCY_TLS"
+        ]
+      },
+      "secrets": {
+        "ACCOUNT_DB_PASSWORD": "password",
+        "ACCOUNT_CURSOR_KEY": "key32"
+      }
+    },
+    "audit": {
+      "repository": "obs-audit-service",
+      "identities": {
+        "audit": [
+          "AUDIT_TLS"
+        ]
+      },
+      "secrets": {
+        "AUDIT_HOT_CLICKHOUSE_PASSWORD": "password",
+        "AUDIT_COLD_CLICKHOUSE_PASSWORD": "password"
+      }
+    },
+    "auth": {
+      "repository": "obs-auth-service",
+      "identities": {
+        "auth": [
+          "AUTH_TLS"
+        ]
+      },
+      "secrets": {
+        "AUTH_DB_PASSWORD": "password",
+        "AUTH_REFERENCE_KEY_V1": "key32",
+        "AUTH_ONBOARDING_KEY": "shared:onboarding-auth",
+        "AUTH_JWT": "jwt"
+      }
+    },
+    "backoffice": {
+      "repository": "obs-backoffice-service",
+      "identities": {
+        "backoffice": [
+          "BACKOFFICE_SERVICE_TLS",
+          [
+            "BACKOFFICE_AUTH_CLIENT_CERTIFICATE",
+            "BACKOFFICE_AUTH_CLIENT_PRIVATE_KEY",
+            "BACKOFFICE_AUTH_CA"
+          ]
+        ]
+      },
+      "secrets": {
+        "BACKOFFICE_DB_PASSWORD": "password"
+      }
+    },
+    "backoffice-auth": {
+      "repository": "obs-backoffice-auth",
+      "identities": {
+        "backoffice-auth": [
+          "BACKOFFICE_AUTH_TLS"
+        ]
+      },
+      "secrets": {
+        "BACKOFFICE_AUTH_DB_PASSWORD": "password",
+        "BACKOFFICE_MFA_ENCRYPTION_KEY": "key32",
+        "BACKOFFICE_BOOTSTRAP_PASSWORD": "external",
+        "BACKOFFICE_ENTRA_CLIENT_SECRET": "external"
+      }
+    },
+    "cards": {
+      "repository": "obs-card-management-service",
+      "identities": {
+        "cards": [
+          "CARDS_TLS",
+          "CARDS_DEPENDENCY_TLS"
+        ]
+      },
+      "secrets": {
+        "CARDS_DB_PASSWORD": "password",
+        "CARDS_PAGE_ENCRYPTION_KEY": "key32",
+        "CARDS_RECEIPT_FINGERPRINT_KEY": "key32",
+        "CARDS_VAULT_ENCRYPTION_KEY": "key32",
+        "CARDS_VAULT_FINGERPRINT_KEY": "key32"
+      }
+    },
+    "compliance": {
+      "repository": "obs-compliance-service",
+      "identities": {
+        "compliance": [
+          "COMPLIANCE_TLS"
+        ]
+      },
+      "secrets": {
+        "COMPLIANCE_DB_PASSWORD": "password"
+      }
+    },
+    "corporate": {
+      "repository": "obs-corporate-service",
+      "identities": {
+        "corporate": [
+          "CORPORATE_TLS",
+          "CORPORATE_HTTP_TLS"
+        ]
+      },
+      "secrets": {
+        "CORPORATE_DB_PASSWORD": "password",
+        "CORPORATE_CURSOR_KEY": "key32",
+        "CORPORATE_RECEIPT_KEY": "key32",
+        "CORPORATE_HTTP_REFERENCE_KEY": "key32",
+        "CORPORATE_ONBOARDING_KEY": "shared:onboarding-corporate"
+      }
+    },
+    "document": {
+      "repository": "obs-document-service",
+      "identities": {
+        "document": [
+          "DOCUMENT_TLS",
+          "DOCUMENT_ESIGN_TLS"
+        ]
+      },
+      "secrets": {
+        "DOCUMENT_DB_PASSWORD": "password"
+      }
+    },
+    "esign": {
+      "repository": "obs-esign-service",
+      "identities": {
+        "esign": [
+          "ESIGN_TLS",
+          "ESIGN_DEPENDENCY_TLS"
+        ],
+        "esign-payment-reader": [
+          "ESIGN_PAYMENT_READ_TLS"
+        ]
+      },
+      "secrets": {
+        "ESIGN_DB_PASSWORD": "password",
+        "ESIGN_SECRET_KEY": "key32",
+        "ESIGN_CIPHER_TOKEN": "external",
+        "ESIGN_ISSUANCE_TOKEN": "external"
+      }
+    },
+    "exchange": {
+      "repository": "obs-currency-exchange-service",
+      "identities": {
+        "exchange": [
+          "EXCHANGE_TLS",
+          "EXCHANGE_DEPENDENCY_TLS",
+          "EXCHANGE_BANK_TLS"
+        ],
+        "exchange-evidence": [
+          "EXCHANGE_EVIDENCE_TLS"
+        ]
+      },
+      "secrets": {
+        "EXCHANGE_DB_PASSWORD": "password"
+      }
+    },
+    "acquiring": {
+      "repository": "obs-acquiring-service",
+      "identities": {
+        "acquiring": [
+          "ACQUIRING_TLS",
+          "ACQUIRING_DEPENDENCY_TLS",
+          "ACQUIRING_BANK_TLS"
+        ],
+        "acquiring-evidence": [
+          "ACQUIRING_EVIDENCE_TLS"
+        ]
+      },
+      "secrets": {
+        "ACQUIRING_DB_PASSWORD": "password",
+        "ACQUIRING_SECRET_KEY": "key32"
+      }
+    },
+    "checkout": {
+      "repository": "obs-checkout-service",
+      "identities": {
+        "checkout": [
+          "CHECKOUT_TLS",
+          "CHECKOUT_DEPENDENCY_TLS"
+        ]
+      },
+      "secrets": {
+        "CHECKOUT_DB_PASSWORD": "password",
+        "CHECKOUT_LINK_KEY": "key32",
+        "CHECKOUT_CARD_KEY": "key32",
+        "CHECKOUT_PAGE_CERTIFICATE": "external-file",
+        "CHECKOUT_PAGE_PRIVATE_KEY": "external-file",
+        "CHECKOUT_APPLE_CERTIFICATE": "external-file",
+        "CHECKOUT_APPLE_PRIVATE_KEY": "external-file"
+      }
+    },
+    "budget": {
+      "repository": "obs-budget-service",
+      "identities": {
+        "budget": [
+          "BUDGET_DEPENDENCY_TLS"
+        ]
+      },
+      "secrets": {
+        "BUDGET_DB_PASSWORD": "password"
+      }
+    },
+    "deposit": {
+      "repository": "obs-deposit-service",
+      "identities": {
+        "deposit": [
+          "DEPOSIT_TLS",
+          "DEPOSIT_DEPENDENCY_TLS",
+          "DEPOSIT_BANK_TLS"
+        ],
+        "deposit-evidence": [
+          "DEPOSIT_EVIDENCE_TLS"
+        ]
+      },
+      "secrets": {
+        "DEPOSIT_DB_PASSWORD": "password"
+      }
+    },
+    "fraud": {
+      "repository": "obs-anti-fraud-service",
+      "identities": {
+        "fraud": [
+          "FRAUD_TLS"
+        ]
+      },
+      "secrets": {
+        "FRAUD_DB_PASSWORD": "password",
+        "FRAUD_IDENTIFIER_KEY": "key32"
+      }
+    },
+    "gateway": {
+      "repository": "obs-api-gateway",
+      "identities": {
+        "gateway": [
+          "GATEWAY_TLS",
+          "GATEWAY_UPSTREAM_TLS"
+        ]
+      },
+      "secrets": {}
+    },
+    "loan": {
+      "repository": "obs-loan-service",
+      "identities": {
+        "loan": [
+          "LOAN_TLS",
+          "LOAN_DEPENDENCY",
+          "LOAN_BANK"
+        ]
+      },
+      "secrets": {
+        "LOAN_DB_PASSWORD": "password"
+      }
+    },
+    "mfa": {
+      "repository": "obs-mfa-service",
+      "identities": {
+        "mfa": [
+          "MFA_TLS"
+        ]
+      },
+      "secrets": {
+        "MFA_DB_PASSWORD": "password",
+        "MFA_SEED_KEY": "key32"
+      }
+    },
+    "nbu": {
+      "repository": "obs-nbu-adapter",
+      "identities": {
+        "nbu": [
+          "NBU_TLS"
+        ]
+      },
+      "secrets": {}
+    },
+    "notification": {
+      "repository": "obs-notification-service",
+      "identities": {
+        "notification": [
+          "NOTIFICATION_TLS",
+          "NOTIFICATION_CLIENT_AUTH",
+          "NOTIFICATION_BANK_AUTH",
+          "NOTIFICATION_REALTIME"
+        ]
+      },
+      "secrets": {
+        "NOTIFICATION_DB_PASSWORD": "password",
+        "NOTIFICATION_APNS_PRIVATE_KEY_PATH": "external-file"
+      }
+    },
+    "onboarding": {
+      "repository": "obs-onboarding-service",
+      "identities": {
+        "onboarding": [
+          "ONBOARDING_TLS"
+        ]
+      },
+      "secrets": {
+        "ONBOARDING_DB_PASSWORD": "password",
+        "ONBOARDING_RECEIPT_KEY": "key32",
+        "ONBOARDING_OPENING_ENCRYPTION_KEY": "key32",
+        "RULE_ONBOARDING_KEY": "shared:onboarding-rule",
+        "CORPORATE_ONBOARDING_KEY": "shared:onboarding-corporate",
+        "AUTH_ONBOARDING_KEY": "shared:onboarding-auth",
+        "PROFILE_ONBOARDING_KEY": "shared:onboarding-profile",
+        "ACCESS_ONBOARDING_KEY": "shared:onboarding-access",
+        "ONBOARDING_OPENING_PROVIDER_TLS_CERTIFICATE": "external-file",
+        "ONBOARDING_OPENING_PROVIDER_TLS_PRIVATE_KEY": "external-file",
+        "ONBOARDING_OPENING_PROVIDER_TLS_CA": "external-file"
+      }
+    },
+    "payment": {
+      "repository": "obs-payment-service",
+      "identities": {
+        "payment": [
+          "PAYMENT_TLS",
+          "PAYMENT_DEPENDENCY_TLS",
+          "PAYMENT_BANK_TLS",
+          "PAYMENT_REFERENCE_TLS",
+          "PAYMENT_COMPLIANCE_TLS",
+          "PAYMENT_ANTI_FRAUD_TLS"
+        ],
+        "payment-account-reader": [
+          "PAYMENT_ACCOUNT_READER_TLS"
+        ],
+        "payment-evidence": [
+          "PAYMENT_ESIGN_TLS"
+        ]
+      },
+      "secrets": {
+        "PAYMENT_DB_PASSWORD": "password"
+      }
+    },
+    "payroll": {
+      "repository": "obs-payroll-service",
+      "identities": {
+        "payroll": [
+          "PAYROLL_TLS",
+          "PAYROLL_DEPENDENCY_TLS",
+          "PAYROLL_PAYMENT_TLS"
+        ]
+      },
+      "secrets": {
+        "PAYROLL_DB_PASSWORD": "password"
+      }
+    },
+    "profile": {
+      "repository": "obs-user-profile-service",
+      "identities": {
+        "profile": [
+          "PROFILE_TLS"
+        ]
+      },
+      "secrets": {
+        "PROFILE_DB_PASSWORD": "password",
+        "PROFILE_ONBOARDING_KEY": "shared:onboarding-profile"
+      }
+    },
+    "realtime": {
+      "repository": "obs-realtime-service",
+      "identities": {
+        "realtime": [
+          "REALTIME_TLS",
+          "REALTIME_AUTH_TLS"
+        ]
+      },
+      "secrets": {
+        "REALTIME_DB_PASSWORD": "password",
+        "REALTIME_CONNECTION_KEY": "key32"
+      }
+    },
+    "reference": {
+      "repository": "obs-reference-data-service",
+      "identities": {
+        "reference": [
+          "REFERENCE_TLS",
+          "REFERENCE_NBU_TLS"
+        ]
+      },
+      "secrets": {
+        "REFERENCE_DB_PASSWORD": "password"
+      }
+    },
+    "report": {
+      "repository": "obs-report-service",
+      "identities": {
+        "report": [
+          "REPORT_TLS"
+        ]
+      },
+      "secrets": {}
+    },
+    "rule": {
+      "repository": "obs-rule-service",
+      "identities": {},
+      "secrets": {
+        "RULE_DB_PASSWORD": "password",
+        "RULE_ONBOARDING_KEY": "shared:onboarding-rule"
+      }
+    },
+    "settings": {
+      "repository": "obs-settings-service",
+      "identities": {
+        "settings": [
+          "SETTINGS_TLS"
+        ]
+      },
+      "secrets": {
+        "SETTINGS_DB_PASSWORD": "password"
+      }
+    },
+    "signature-matrix": {
+      "repository": "obs-signature-matrix-service",
+      "identities": {
+        "signature-matrix": [
+          "SIGNATURE_TLS",
+          "SIGNATURE_DEPENDENCY"
+        ]
+      },
+      "secrets": {
+        "SIGNATURE_DB_PASSWORD": "password"
+      }
+    },
+    "statement": {
+      "repository": "obs-statement-service",
+      "identities": {
+        "statement": [
+          "STATEMENT_DEPENDENCY_TLS"
+        ]
+      },
+      "secrets": {
+        "STATEMENT_HOT_CLICKHOUSE_PASSWORD": "password",
+        "STATEMENT_COLD_CLICKHOUSE_PASSWORD": "password"
+      }
+    },
+    "template": {
+      "repository": "obs-template-service",
+      "identities": {
+        "template": [
+          "TEMPLATE_TLS",
+          "TEMPLATE_DEPENDENCY_TLS"
+        ]
+      },
+      "secrets": {
+        "TEMPLATE_DB_PASSWORD": "password"
+      }
+    },
+    "ticket": {
+      "repository": "obs-ticket-service",
+      "identities": {
+        "ticket": [
+          "TICKET_REALTIME_TLS",
+          "TICKET_DEPENDENCY_TLS"
+        ]
+      },
+      "secrets": {
+        "TICKET_DB_PASSWORD": "password"
+      }
+    }
+  }
+}

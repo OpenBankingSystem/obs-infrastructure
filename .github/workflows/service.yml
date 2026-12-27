@@ -1,0 +1,68 @@
+# Builds and tests one OBS service together with the sibling repositories it needs.
+name: service
+on:
+  workflow_call:
+    inputs:
+      siblings:
+        description: Space-separated repositories checked out next to the service
+        type: string
+        default: ""
+      image:
+        description: Also build the container image
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the service
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: banking/${{ github.event.repository.name }}
+          persist-credentials: false
+      - name: Check out siblings
+        env:
+          SIBLINGS: ${{ inputs.siblings }}
+          OWNER: ${{ github.repository_owner }}
+        working-directory: banking
+        run: |
+          for repository in $SIBLINGS; do
+            git clone --quiet --depth 1 "https://github.com/$OWNER/$repository.git" "$repository"
+          done
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: banking/*/**/pom.xml
+      - name: Require post-quantum key exchange
+        run: java -Djdk.tls.namedGroups=X25519MLKEM768 -XshowSettings:security:tls -version
+      - name: Build and test
+        env:
+          SERVICE: ${{ github.event.repository.name }}
+        working-directory: banking
+        run: |
+          if [ -f "$SERVICE/scripts/verify.sh" ]; then
+            bash "$SERVICE/scripts/verify.sh"
+          else
+            [ "$SERVICE" = obs-tls ] || mvn -B -ntp -f obs-tls/pom.xml install -DskipTests
+            [ ! -d obs-messaging-contract ] || [ "$SERVICE" = obs-messaging-contract ] || mvn -B -ntp -f obs-messaging-contract/pom.xml install -DskipTests
+            mvn -B -ntp -f "$SERVICE/pom.xml" verify
+          fi
+      - name: Build the container image
+        if: inputs.image
+        env:
+          SERVICE: ${{ github.event.repository.name }}
+        working-directory: banking
+        run: docker build -f "$SERVICE/Dockerfile" -t "$SERVICE:ci" .
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-reports
+          path: banking/**/target/surefire-reports/
+          retention-days: 7
