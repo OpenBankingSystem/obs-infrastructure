@@ -210,6 +210,7 @@
         "CHECKOUT_DB_PASSWORD": "password",
         "CHECKOUT_LINK_KEY": "key32",
         "CHECKOUT_CARD_KEY": "key32",
+        "CHECKOUT_PREVIOUS_CARD_KEY": "external",
         "CHECKOUT_PAGE_CERTIFICATE": "external-file",
         "CHECKOUT_PAGE_PRIVATE_KEY": "external-file",
         "CHECKOUT_APPLE_CERTIFICATE": "external-file",
