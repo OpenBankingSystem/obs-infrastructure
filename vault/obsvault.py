@@ -77,6 +77,17 @@ class Vault:
             raise SystemExit(f"Vault refused {method} {path}: {error.code} {error.read().decode()[:300]}") from None
 
 
+def dns_names(name, service):
+    """Only the service's own names. A shared suffix would authorize sibling services."""
+    names = [name, service["repository"]]
+    namespace = service.get("namespace")
+    if namespace:
+        if not re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", namespace):
+            raise ValueError("Invalid service namespace")
+        names.append(f"{name}.{namespace}.svc.cluster.local")
+    return names
+
+
 def configure(vault, inventory):
     mounts = vault.call("GET", "sys/mounts")
     if f"{KV}/" not in mounts:
@@ -99,8 +110,9 @@ def configure(vault, inventory):
         for identity in service["identities"]:
             # One role per identity: the certificate can carry this SPIFFE ID and these host names only.
             vault.call("POST", f"{ISSUING_CA}/roles/{identity}", {
-                "allowed_uri_sans": [f"spiffe://{inventory['trustDomain']}/{identity}"], "allowed_domains": [name, service["repository"], "svc.cluster.local", "localhost"],
-                "allow_bare_domains": True, "allow_subdomains": True, "allow_wildcard_certificates": False, "allow_ip_sans": False, "enforce_hostnames": True, "require_cn": True,
+                "allowed_uri_sans": [f"spiffe://{inventory['trustDomain']}/{identity}"], "allowed_domains": dns_names(name, service),
+                "allow_bare_domains": True, "allow_subdomains": False, "allow_localhost": False, "allow_any_name": False,
+                "allow_wildcard_certificates": False, "allow_ip_sans": False, "enforce_hostnames": True, "require_cn": True,
                 "key_type": "ec", "key_bits": 384, "key_usage": ["DigitalSignature"], "server_flag": True, "client_flag": True, "ttl": inventory["certificateTtl"],
                 "max_ttl": inventory["certificateTtl"], "no_store": False})
             rules.append(f'path "{ISSUING_CA}/issue/{identity}" {{ capabilities = ["update"] }}')
@@ -194,8 +206,9 @@ def agent(inventory, name, address, directory, credentials, on_change, ca):
         template(f'{{{{ with secret "{ROOT_CA}/cert/ca" }}}}{{{{ .Data.certificate }}}}{{{{ end }}}}', f"{directory}/ca.crt", "0444")
     for identity, entries in service["identities"].items():
         file = f"{directory}/{identity}"
-        template(f'{{{{ with pkiCert "{ISSUING_CA}/issue/{identity}" "common_name={service["repository"]}" "alt_names={name},localhost" '
-                 f'"uri_sans=spiffe://{inventory["trustDomain"]}/{identity}" "ttl={inventory["certificateTtl"]}" }}}}'
+        hosts = ",".join(dns_names(name, service))
+        template(f'{{{{ with pkiCert "{ISSUING_CA}/issue/{identity}" "common_name={service["repository"]}" "alt_names={hosts}" '
+                 f'"uri_sans=spiffe://{inventory["trustDomain"]}/{identity}" "ttl={inventory["certificateTtl"]}" "private_key_format=pkcs8" }}}}'
                  f'{{{{ .Cert }}}}{{{{ .CA }}}}{{{{ .Key | writeToFile "{file}.key" "" "" "0400" }}}}{{{{ end }}}}', f"{file}.crt", "0444", hook)
         for entry in entries:
             certificate, private, authority = tls_variables(entry)

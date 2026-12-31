@@ -1,0 +1,44 @@
+{
+  "comment": "Who may write and read each topic. Names are repositories: Vault issues every workload certificate with CN=<repository>, and that CN is the Kafka principal. @bank is the bank's own connector.",
+  "topics": {
+    "obs.audit.events.v1": {
+      "writers": [
+        "obs-account-service", "obs-acquiring-service", "obs-anti-fraud-service", "obs-auth-service", "obs-backoffice-auth",
+        "obs-backoffice-service", "obs-budget-service", "obs-card-management-service", "obs-compliance-service",
+        "obs-corporate-access-service", "obs-corporate-service", "obs-currency-exchange-service", "obs-deposit-service",
+        "obs-esign-service", "obs-mfa-service", "obs-notification-service", "obs-onboarding-service", "obs-payment-service",
+        "obs-payroll-service", "obs-realtime-service", "obs-reference-data-service", "obs-settings-service",
+        "obs-signature-matrix-service", "obs-template-service", "obs-ticket-service", "obs-user-profile-service"
+      ],
+      "readers": {"obs-audit-service": ["obs-audit-hot-v1", "obs-audit-cold-v1"]}
+    },
+    "obs.audit.events.quarantine.v1": {"writers": ["obs-audit-service"], "readers": {}},
+    "obs.payment.account-operations.v1": {
+      "writers": ["obs-payment-service"],
+      "readers": {
+        "obs-statement-service": ["obs-statement-hot-v1", "obs-statement-cold-v1"],
+        "obs-budget-service": ["obs-budget-operations-v1"],
+        "obs-acquiring-service": ["obs-acquiring-postings-v1"]
+      }
+    },
+    "obs.account.day-balances.v1": {
+      "writers": ["@bank"],
+      "readers": {"obs-statement-service": ["obs-statement-hot-v1", "obs-statement-cold-v1"]}
+    },
+    "obs.statement.quarantine.v1": {"writers": ["obs-statement-service"], "readers": {}},
+    "obs.settings.changes.v1": {"writers": ["obs-settings-service"], "readers": {}},
+    "obs.onboarding.events.v1": {
+      "writers": ["obs-onboarding-service"],
+      "readers": {"obs-onboarding-service": ["obs-onboarding-projection-v1"], "obs-account-service": ["obs-account-onboarding-v1"]}
+    },
+    "obs.onboarding.replies.{v1,v2}": {
+      "writers": ["obs-auth-service", "obs-corporate-access-service", "obs-corporate-service", "obs-rule-service", "obs-user-profile-service"],
+      "readers": {"obs-onboarding-service": ["obs-onboarding-coordinator-v1"]}
+    },
+    "obs.onboarding.commands.auth.{v1,v2}": {"writers": ["obs-onboarding-service"], "readers": {"obs-auth-service": ["obs-onboarding-auth-v1"]}},
+    "obs.onboarding.commands.access.{v1,v2}": {"writers": ["obs-onboarding-service"], "readers": {"obs-corporate-access-service": ["obs-onboarding-access-v1"]}},
+    "obs.onboarding.commands.corporate.{v1,v2}": {"writers": ["obs-onboarding-service"], "readers": {"obs-corporate-service": ["obs-onboarding-corporate-v1"]}},
+    "obs.onboarding.commands.rules.{v1,v2}": {"writers": ["obs-onboarding-service"], "readers": {"obs-rule-service": ["obs-onboarding-rules-v1"]}},
+    "obs.onboarding.commands.profile.{v1,v2}": {"writers": ["obs-onboarding-service"], "readers": {"obs-user-profile-service": ["obs-onboarding-profile-v1"]}}
+  }
+}

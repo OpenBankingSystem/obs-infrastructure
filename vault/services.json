@@ -11,6 +11,7 @@
   ],
   "services": {
     "access": {
+      "namespace": "obs-core",
       "repository": "obs-corporate-access-service",
       "identities": {
         "access": [
@@ -24,6 +25,7 @@
       }
     },
     "account": {
+      "namespace": "obs-core",
       "repository": "obs-account-service",
       "identities": {
         "account": [
@@ -44,11 +46,13 @@
         ]
       },
       "secrets": {
+        "AUDIT_ARCHIVE_RECEIPT_PUBLIC_KEY": "external",
         "AUDIT_HOT_CLICKHOUSE_PASSWORD": "password",
         "AUDIT_COLD_CLICKHOUSE_PASSWORD": "password"
       }
     },
     "auth": {
+      "namespace": "obs-core",
       "repository": "obs-auth-service",
       "identities": {
         "auth": [
@@ -93,6 +97,7 @@
       }
     },
     "cards": {
+      "namespace": "obs-cards-cde",
       "repository": "obs-card-management-service",
       "identities": {
         "cards": [
@@ -116,7 +121,8 @@
         ]
       },
       "secrets": {
-        "COMPLIANCE_DB_PASSWORD": "password"
+        "COMPLIANCE_DB_PASSWORD": "password",
+        "COMPLIANCE_LISTS_PUBLIC_KEY": "external"
       }
     },
     "corporate": {
@@ -182,6 +188,7 @@
       }
     },
     "acquiring": {
+      "namespace": "obs-merchant",
       "repository": "obs-acquiring-service",
       "identities": {
         "acquiring": [
@@ -199,6 +206,7 @@
       }
     },
     "checkout": {
+      "namespace": "obs-checkout-cde",
       "repository": "obs-checkout-service",
       "identities": {
         "checkout": [
@@ -419,7 +427,11 @@
     },
     "rule": {
       "repository": "obs-rule-service",
-      "identities": {},
+      "identities": {
+        "rule": [
+          "RULE_KAFKA_TLS"
+        ]
+      },
       "secrets": {
         "RULE_DB_PASSWORD": "password",
         "RULE_ONBOARDING_KEY": "shared:onboarding-rule"

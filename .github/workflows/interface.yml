@@ -1,0 +1,68 @@
+# Checks and builds one OBS web interface.
+name: interface
+on:
+  workflow_call:
+    inputs:
+      repository:
+        type: string
+        required: true
+      infrastructure:
+        description: Commit of obs-infrastructure, the same as of this workflow
+        type: string
+        required: true
+      types:
+        description: npm script that checks the types
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the interface
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: banking/${{ inputs.repository }}
+          persist-credentials: false
+      - name: Check out the checks
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: OpenBankingSystem/obs-infrastructure
+          ref: ${{ inputs.infrastructure }}
+          path: banking/obs-infrastructure
+          persist-credentials: false
+      - name: Look for secrets, unpinned images and root containers
+        if: ${{ !cancelled() }}
+        env:
+          INTERFACE: ${{ inputs.repository }}
+        working-directory: banking
+        run: |
+          python3 obs-infrastructure/ci/leaks.py "$INTERFACE"
+          python3 obs-infrastructure/ci/images.py "$INTERFACE"
+      - name: Look for known vulnerabilities
+        env:
+          INTERFACE: ${{ inputs.repository }}
+        working-directory: banking
+        run: python3 obs-infrastructure/ci/dependencies.py scan "$INTERFACE"
+      - name: Set up Node.js
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+      - name: Check, test and build
+        if: ${{ !cancelled() }}
+        env:
+          TYPES: ${{ inputs.types }}
+        working-directory: banking/${{ inputs.repository }}
+        run: |
+          npm ci
+          npm run "$TYPES"
+          npm test
+          npm run build
+      - name: Build the container image
+        env:
+          INTERFACE: ${{ inputs.repository }}
+        working-directory: banking/${{ inputs.repository }}
+        run: docker build -t "$INTERFACE:ci" .

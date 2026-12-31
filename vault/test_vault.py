@@ -100,7 +100,7 @@ class VaultTest(unittest.TestCase):
 
     def test_every_service_gets_its_variables(self):
         for name, service in self.inventory["services"].items():
-            if name not in {"payment", "auth", "onboarding", "backoffice", "rule", "esign"}:
+            if name not in {"payment", "auth", "onboarding", "backoffice", "rule", "esign", "cards", "checkout", "audit"}:
                 continue
             with self.subTest(service=name):
                 out, env = self.render(name)
@@ -122,9 +122,29 @@ class VaultTest(unittest.TestCase):
             self.assertIn(f"URI:spiffe://obs.bank/{identity}", text)
             self.assertEqual(text.count("URI:spiffe://"), 1)
             self.assertIn("secp384r1", text)
+            # Kafka and gRPC clients read PKCS#8 only; the subject is the Kafka principal in kafka/topics.json.
+            self.assertTrue((out / f"{identity}.key").read_text().startswith("-----BEGIN PRIVATE KEY-----"))
+            self.assertEqual(run("openssl", "x509", "-in", certificate, "-noout", "-subject", "-nameopt", "RFC2253").strip(), "subject=CN=obs-payment-service")
             run("openssl", "verify", "-CAfile", out / "ca.crt", "-untrusted", certificate, certificate)
             self.assertEqual(run("openssl", "x509", "-in", certificate, "-noout", "-pubkey"), run("openssl", "pkey", "-in", out / f"{identity}.key", "-pubout"))
         self.assertNotEqual(env["PAYMENT_TLS_CERTIFICATE"], env["PAYMENT_ESIGN_TLS_CERTIFICATE"])
+
+    def test_shared_service_cannot_issue_a_cde_certificate_or_read_cde_keys(self):
+        role, secret = self.login("gateway")
+        login = self.client.call("POST", "auth/approle/login", {"role_id": role, "secret_id": secret})
+        client = obsvault.Vault()
+        client.token = login["auth"]["client_token"]
+        for name in ("checkout", "cards"):
+            host = f"{name}.obs-{name}-cde.svc.cluster.local"
+            out, _ = self.render(name)
+            run("openssl", "verify", "-verify_hostname", host, "-CAfile", out / "ca.crt", "-untrusted", out / f"{name}.crt", out / f"{name}.crt")
+            with self.assertRaisesRegex(SystemExit, "Vault refused"):
+                client.call("GET", f"obs/data/services/{name}")
+            for foreign in (host, name, "localhost", f"*.obs-{name}-cde.svc.cluster.local"):
+                with self.subTest(foreign=foreign), self.assertRaisesRegex(SystemExit, "Vault refused"):
+                    client.call("POST", "obs-pki/issue/gateway", {"common_name": "gateway", "alt_names": foreign})
+        with self.assertRaisesRegex(SystemExit, "Vault refused"):
+            client.call("POST", "obs-pki/issue/gateway", {"common_name": "gateway", "uri_sans": "spiffe://obs.bank/checkout"})
 
     def test_a_service_reaches_nothing_of_another_service(self):
         role, secret = self.login("compliance")
@@ -183,7 +203,7 @@ class VaultTest(unittest.TestCase):
                 time.sleep(0.5)
             # The certificate from Vault really serves mTLS.
             served = subprocess.run(["openssl", "s_client", "-connect", f"127.0.0.1:{grpc}", "-alpn", "h2", "-tls1_3", "-CAfile", out / "ca.crt", "-cert", out / "compliance.crt", "-cert_chain",
-                                     out / "compliance.crt", "-key", out / "compliance.key", "-verify_return_error", "-verify_hostname", "localhost"], input=b"", capture_output=True, timeout=15)
+                                     out / "compliance.crt", "-key", out / "compliance.key", "-verify_return_error", "-verify_hostname", "compliance"], input=b"", capture_output=True, timeout=15)
             self.assertIn(b"Verify return code: 0 (ok)", served.stdout, served.stderr[-500:])
         finally:
             process.terminate()

@@ -50,6 +50,24 @@ python3 vault/obsvault.py agent payment --address "$VAULT_ADDR" --ca /etc/vault-
 
 `python3 -m unittest test_vault` у каталозі `vault` запускає справжній Vault, перевіряє ізоляцію сервісів і стартує `obs-compliance-service` з виданими секретами. Потрібні Docker, OpenSSL 3.5+ і JDK зі стенда.
 
+## Kafka
+
+[`kafka/topics.json`](kafka/topics.json) описує, який сервіс пише в кожен topic і хто його читає. Принципал Kafka — `CN` сертифіката workload; Vault видає його рівно з назвою репозиторію сервісу.
+
+```bash
+python3 kafka/acls.py check      # чи всі сервіси з Kafka, групи й сертифікати описані
+python3 kafka/acls.py render --bootstrap-server kafka:9093 --command-config admin.properties \
+  --bank-principal CN=bank-connector > acls.sh   # команди для перегляду й запуску адміністратором
+```
+
+На брокері:
+
+- TLS-слухач із сертифікатом на кожне ім'я з `advertised.listeners`, виданим CA, якому довіряють сервіси, і `ssl.client.auth=required`. **Відкритих слухачів для клієнтів немає.**
+- `authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer`, `allow.everyone.if.no.acl.found=false`, `auto.create.topics.enable=false`.
+- Сервіси приймають лише TLS 1.3 з `X25519MLKEM768`, тому JVM брокера має підтримувати цю групу.
+
+Порядок переходу: створити topics, додати TLS-слухач поруч із наявним, застосувати ACL, перевести сервіси, потім прибрати відкритий слухач.
+
 ## Автоматичні збірки
 
 `ci/repositories.json` перелічує, які сусідні репозиторії потрібні кожному сервісу. За ним працюють і GitHub Actions, і локальна перевірка.
@@ -57,9 +75,53 @@ python3 vault/obsvault.py agent payment --address "$VAULT_ADDR" --ca /etc/vault-
 ```bash
 python3 ci/repositories.py verify                      # усі репозиторії
 python3 ci/repositories.py verify obs-payment-service  # один
-python3 ci/repositories.py workflows                   # оновити .github/workflows/verify.yml у репозиторіях
+python3 ci/repositories.py workflows                   # оновити .github у репозиторіях
 ```
 
 Локальна перевірка копіює репозиторій і лише заявлених сусідів у чистий каталог та прибирає з кешу Maven усе з `ua.obs`. Так видно залежності, які досі працювали тільки завдяки вмісту цього комп'ютера.
 
-Спільний workflow — [`service.yml`](.github/workflows/service.yml): збирання, тести, образ. Він запрацює, коли в організації `OpenBankingSystem` з'являться **всі** репозиторії з кодом. Зараз у відкритому доступі немає `obs-tls`, `obs-messaging`, `obs-messaging-contract`, `obs-nbu-adapter` і `obs-onboarding-service`. Якщо репозиторії стануть приватними, клонуванню сусідів знадобиться токен із правом читання.
+Спільні workflow: [`service.yml`](.github/workflows/service.yml) для сервісів (збирання, тести, вразливості, образ) та [`interface.yml`](.github/workflows/interface.yml) для двох вебінтерфейсів. Вони запрацюють, коли в організації `OpenBankingSystem` з'являться **всі** репозиторії з кодом. Зараз у відкритому доступі немає `obs-tls`, `obs-messaging`, `obs-messaging-contract`, `obs-nbu-adapter` і `obs-onboarding-service`. Якщо репозиторії стануть приватними, клонуванню сусідів знадобиться токен із правом читання.
+
+### Закріплені версії спільних бібліотек
+
+Сервіси збирають `obs-tls`, `obs-messaging` та інших сусідів із їхнього коду. [`ci/pins.json`](ci/pins.json) фіксує точний коміт кожного з них. Збірка бере саме його і зупиняється, якщо коміт не записано: зміна в чужому `main` не потрапляє до сервісу без перегляду.
+
+```bash
+python3 ci/repositories.py pin                 # записати опубліковані коміти main усіх репозиторіїв
+python3 ci/repositories.py pin obs-tls         # лише одного; показує посилання на зміни для перегляду
+python3 ci/repositories.py clone obs-payment-service   # отримати сусідів у поточну теку так, як це робить CI
+```
+
+**Файл ще порожній:** частину бібліотек не опубліковано. Перший запуск:
+
+1. Опублікуйте `main` усіх репозиторіїв, крім `obs-infrastructure`, і виконайте `pin`.
+2. Перегляньте `ci/pins.json`, закомітьте й опублікуйте `obs-infrastructure`.
+3. Виконайте `pin obs-infrastructure`, потім `workflows`: тепер `verify.yml` посилаються на точний коміт спільного workflow, а не на `main`.
+4. Закомітьте `ci/pins.json` і файли `.github` у репозиторіях.
+
+Далі повторюйте кроки 2–4 після кожної зміни спільної бібліотеки. Захистіть `main` в `obs-infrastructure` обов'язковим переглядом: цей репозиторій вирішує, який код збирають усі сервіси.
+
+### Відомі вразливості
+
+```bash
+python3 ci/dependencies.py scan                      # усі репозиторії
+python3 ci/dependencies.py scan obs-payment-service  # один
+```
+
+Перевірка порівнює бібліотеки, що потрапляють до сервісів і вебінтерфейсів, з базою [OSV](https://osv.dev). Вона працює на кожен pull request, кожну зміну `main` та щопонеділка. Надсилаються лише назви й версії відкритих пакетів.
+
+- `CRITICAL`, `HIGH` і вразливість без оцінки зупиняють збірку. Нижчі рівні та інструменти збирання лише показуються.
+- Якщо база не відповіла, перевірка не пройдена.
+- Виняток додайте в [`ci/accepted-vulnerabilities.json`](ci/accepted-vulnerabilities.json): `{"id": "CVE-…", "package": "група:назва", "reason": "чому не стосується нас", "until": "РРРР-ММ-ДД"}`. Він діє не довше 90 днів.
+- Пакети операційної системи в образах не перевіряються. Їх оновлює Dependabot разом із базовим образом.
+
+`.github/dependabot.yml` у кожному репозиторії щотижня пропонує оновлення з затримкою 7 днів; виправлення безпеки приходять одразу. Для них увімкніть у налаштуваннях організації Dependabot alerts і Dependabot security updates.
+
+### Образи та секрети
+
+```bash
+python3 ci/images.py obs-payment-service   # базові образи закріплено за digest, процес працює не від root
+python3 ci/leaks.py ..                     # приватні ключі та локальні налаштування, зокрема всередині архівів
+```
+
+Обидві перевірки працюють у кожній збірці. `leaks.py` друкує лише назви файлів. Запускайте його для архіву перед тим, як комусь його передати.
